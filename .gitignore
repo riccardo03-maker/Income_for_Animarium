@@ -222,5 +222,10 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Raw data
+# All data
 raw_data/
+transformed_data/
+
+#Notebook for trials
+r_trials.ipynb
+py_trials.ipynb
