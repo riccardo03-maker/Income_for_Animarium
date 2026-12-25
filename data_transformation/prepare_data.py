@@ -73,5 +73,32 @@ def prepare_eu_silc():
     transformed_eu_silc.to_csv("./data_transformation/transformed_data/eu_silc_transformed.csv")
 
 
+def prepare_animarium(municipality: str) -> pd.DataFrame:
+    '''
+    Transforms the Animarium data relative to the individuals located in the municipality given as input.
+
+    This function creates a new columns in the Animarium dataset that joins section and nucleus, i.e. the two attributes
+    that uniquely identify the household to which the individuals belong.
+
+    Parameters
+    ----------
+        municipality: str
+            The ISTAT code of the Emilia-Romagna municipality whose synthetic individuals' data have to be transformed.
+    Returns
+    -------
+        transformed_dataset: pd.DataFrame
+            The transformed dataset relative to the synthetic individuals of the chosen municipality. 
+    '''
+    #read the parquet file
+    animarium_data_path = "./raw_data/animarium/comuni/" + municipality + "/pop.parquet"
+    animarium_data = pd.read_parquet(animarium_data_path)
+
+    #join section and nucleus in a new column. Since nucleus is an integer and section a string, nucleus must be converted to
+    #string before joining it with the section
+    animarium_data['nucleo'] = animarium_data['nucleo'].apply(str)
+    transformed_data = animarium_data.assign(Household = animarium_data["sezione"] + animarium_data["nucleo"])
+    return transformed_data
+
+
 if(__name__ == '__main__'):
-    prepare_eu_silc()
+    prepare_animarium(municipality="033001").to_csv("./prova.csv")
