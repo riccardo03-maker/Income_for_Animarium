@@ -21,9 +21,12 @@ def prepare_eu_silc():
 
     The attributes kept after the transformation are those corresponding to the six attributes in the first ring of Animarium
     (age, sex, occupation, citizenship, education, marital status), the household to which each individual belongs, and all the
-    attributes that contribute to the total income (...).
+    attributes that contribute to the total income.
 
-    The transformed EU-SILC data are saved as a CSV file in the `data` folder.
+    Then, the six main predictors of income (age, sex, occupation, citizenship, education, marital status) are transformed so that
+    they can take the values listed in the `README.md` file contained in this folder.
+
+    The transformed EU-SILC data are saved as a CSV file in the `transformed_data` folder.
     '''
     #load four EU-SILC datasets
     household_register = pd.read_csv(household_register_path)
@@ -65,9 +68,19 @@ def prepare_eu_silc():
     transformed_eu_silc = pd.merge(transformed_eu_silc, personal_data, on = "Personal_ID", how = "left")
     transformed_eu_silc = pd.merge(transformed_eu_silc, household_data, on = "Household_ID", how = "left")
 
-
     #keep only households in the Emilia-Romagna region
     transformed_eu_silc = transformed_eu_silc.query('Region == "ITH5"')
+
+    #calculate age by subtracting from year of the data (2013) the year of birth of the synthetic individual
+    transformed_eu_silc = transformed_eu_silc.assign(Age = 2013 - transformed_eu_silc['Year'])
+
+    #change the possible values of the other five main variables (sex, citizenship, education, marital status and occupation)
+    transformed_eu_silc["Citizenship"] = transformed_eu_silc["Citizenship"].replace({"IT": 1, "EU": 2, "Other": 2})
+    transformed_eu_silc["Education"] = transformed_eu_silc["Education"].replace({5: 4, 6: 5})
+    transformed_eu_silc["Marital_status"] = transformed_eu_silc["Marital_status"].replace({3: 2, 4: 3, 5: 4})
+
+    #fill all NA values with -1
+    transformed_eu_silc = transformed_eu_silc.fillna(-1)
 
     #save the final dataset in the transformed_data folder, in the CSV format
     transformed_eu_silc.to_csv("./data_transformation/transformed_data/eu_silc_transformed.csv")
@@ -79,6 +92,9 @@ def prepare_animarium(municipality: str) -> pd.DataFrame:
 
     This function creates a new columns in the Animarium dataset that joins section and nucleus, i.e. the two attributes
     that uniquely identify the household to which the individuals belong.
+
+    Then, the six main predictors of income (age, sex, occupation, citizenship, education, marital status) are transformed so that
+    they can take the values listed in the `README.md` file contained in this folder.
 
     Parameters
     ----------
@@ -96,9 +112,24 @@ def prepare_animarium(municipality: str) -> pd.DataFrame:
     #join section and nucleus in a new column. Since nucleus is an integer and section a string, nucleus must be converted to
     #string before joining it with the section
     animarium_data['nucleo'] = animarium_data['nucleo'].apply(str)
-    transformed_data = animarium_data.assign(Household = animarium_data["sezione"] + animarium_data["nucleo"])
-    return transformed_data
+    animarium_data = animarium_data.assign(Household = animarium_data["sezione"] + animarium_data["nucleo"])
+
+    #create new columns for the six main income predictors, with values that match the values used in the EU-SILC dataset
+    animarium_data = animarium_data.assign(Age = animarium_data['eta_anni'])
+    animarium_data = animarium_data.assign(Sex = animarium_data['sesso'].replace({"M": 1, "F": 2}))
+    animarium_data = animarium_data.assign(Citizenship = animarium_data['cittadinanza'].replace({"ITL": 1, "FRG": 2}))
+    animarium_data = animarium_data.assign(Occupation = animarium_data['condizione'].replace({"occupato": 1, "casalinga": 2, 
+                                        "in_cerca": 2, "studente": 2, "non_applicabile": 2, "percettore_pensioni": 3, "altra_condizione": 4}))
+    #here "non_applicabile" means the individual has less than 15 years: for our purpose we consider him as unemployed, but of course
+    #we will not give a personal income to individuals with less than 15 years
+    animarium_data = animarium_data.assign(Education = animarium_data['istruzione'].replace({"nessun_titolo": 0, "elementare": 1,
+                                        "media": 2, "diploma": 3, "laurea_o_its": 4, "post_laurea": 5}))
+    animarium_data = animarium_data.assign(Marital_status = animarium_data['stato_civile'].replace({"celibe_nubile": 1, "coniugato_unito": 2,
+                                            "vedovo": 3, "divorziato_sciolto": 4}))
+    
+    return animarium_data
 
 
 if(__name__ == '__main__'):
-    prepare_animarium(municipality="033001").to_csv("./prova.csv")
+    prepare_eu_silc()
+    #prepare_animarium(municipality="037006").to_csv("./prova.csv")
