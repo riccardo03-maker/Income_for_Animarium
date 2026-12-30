@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import pandas as pd
-from income_variables import public_eu_silc_variables_2013
+from .income_variables import public_eu_silc_variables_2013
 
 __author__=['Riccardo Grandicelli']
 __email__=['riccardograndicelli03@gmail.com']
